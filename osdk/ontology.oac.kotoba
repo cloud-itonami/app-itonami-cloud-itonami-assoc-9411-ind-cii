@@ -1,0 +1,108 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-assoc-9411-ind-cii
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.indciiindustryrulecatalog.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-assoc-9411-ind-cii")
+  (:iri-base "https://itonami.cloud/ns/ind-cii-industry-rule-catalog#")
+
+  (class :ind-cii-industry-rule-catalog/IndustryRule
+    (:extends [:kotoba/Resource])
+    (:implements [:ind-cii-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ind-cii-industry-rule-catalog/ruleId)
+    (:required [:ind-cii-industry-rule-catalog/ruleId :ind-cii-industry-rule-catalog/ruleTitle :ind-cii-industry-rule-catalog/ruleCategory :ind-cii-industry-rule-catalog/effectiveDate :ind-cii-industry-rule-catalog/revisionCount :ind-cii-industry-rule-catalog/isMandatory :ind-cii-industry-rule-catalog/memberId :ind-cii-industry-rule-catalog/frameworkId])
+    (:invariant "rule.effectiveDate != null && rule.ruleCategory in ['ethics', 'environment', 'labor', 'governance', 'trade']")
+    (:meaning "Ensures every IndustryRule is governed by exactly one RegulatoryFramework and carries a valid effectiveDate."))
+
+  (class :ind-cii-industry-rule-catalog/MemberOrganization
+    (:extends [:kotoba/Resource])
+    (:implements [:ind-cii-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ind-cii-industry-rule-catalog/memberId)
+    (:required [:ind-cii-industry-rule-catalog/memberId :ind-cii-industry-rule-catalog/organizationName :ind-cii-industry-rule-catalog/membershipTier :ind-cii-industry-rule-catalog/registrationDate :ind-cii-industry-rule-catalog/annualRevenueInr :ind-cii-industry-rule-catalog/isActive])
+    (:invariant "forall event in member.complianceEvents: event.eventType == 'violation' implies exists entry in event.auditEntries")
+    (:meaning "Guarantees that a MemberOrganization cannot have a compliance event of type 'violation' without a corresponding AuditLedgerEntry."))
+
+  (class :ind-cii-industry-rule-catalog/ComplianceEvent
+    (:extends [:kotoba/Resource])
+    (:implements [:ind-cii-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ind-cii-industry-rule-catalog/eventId)
+    (:required [:ind-cii-industry-rule-catalog/eventId :ind-cii-industry-rule-catalog/eventType :ind-cii-industry-rule-catalog/eventDate :ind-cii-industry-rule-catalog/severityLevel :ind-cii-industry-rule-catalog/notes :ind-cii-industry-rule-catalog/ruleId :ind-cii-industry-rule-catalog/memberId])
+    (:invariant "entry.checksum == hash(entry.payload) && entry.actionTimestamp == originalTimestamp")
+    (:meaning "Enforces that once an AuditLedgerEntry is created, its checksum and actionTimestamp must never be modified."))
+
+  (class :ind-cii-industry-rule-catalog/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:ind-cii-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ind-cii-industry-rule-catalog/ledgerEntryId)
+    (:required [:ind-cii-industry-rule-catalog/ledgerEntryId :ind-cii-industry-rule-catalog/actorId :ind-cii-industry-rule-catalog/actionTimestamp :ind-cii-industry-rule-catalog/changeType :ind-cii-industry-rule-catalog/checksum :ind-cii-industry-rule-catalog/eventId])
+    (:invariant "forall rule in framework.encompassedRules: rule.isicCode == framework.isicCode && rule.iso3166Code == framework.iso3166Code")
+    (:meaning "Validates that all IndustryRules under a RegulatoryFramework share the same isicCode and iso3166Code."))
+
+  (class :ind-cii-industry-rule-catalog/RegulatoryFramework
+    (:extends [:kotoba/Resource])
+    (:implements [:ind-cii-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ind-cii-industry-rule-catalog/frameworkId)
+    (:required [:ind-cii-industry-rule-catalog/frameworkId :ind-cii-industry-rule-catalog/isicCode :ind-cii-industry-rule-catalog/iso3166Code :ind-cii-industry-rule-catalog/frameworkName :ind-cii-industry-rule-catalog/lastUpdated])
+    (:invariant "member.isActive == false implies member.previousStatus in ['suspended', 'revoked']")
+    (:meaning "Ensures a MemberOrganization transitions only through valid states: active -> suspended -> revoked, never revoked -> active."))
+
+  (relation :ind-cii-industry-rule-catalog/memberSubjectToRule
+    (:from :ind-cii-industry-rule-catalog/MemberOrganization)
+    (:to :ind-cii-industry-rule-catalog/IndustryRule)
+    (:foreign-key :ind-cii-industry-rule-catalog/memberId))
+
+  (relation :ind-cii-industry-rule-catalog/ruleHasComplianceEvent
+    (:from :ind-cii-industry-rule-catalog/IndustryRule)
+    (:to :ind-cii-industry-rule-catalog/ComplianceEvent)
+    (:foreign-key :ind-cii-industry-rule-catalog/ruleId))
+
+  (relation :ind-cii-industry-rule-catalog/complianceEventAuditedBy
+    (:from :ind-cii-industry-rule-catalog/ComplianceEvent)
+    (:to :ind-cii-industry-rule-catalog/AuditLedgerEntry)
+    (:foreign-key :ind-cii-industry-rule-catalog/eventId))
+
+  (relation :ind-cii-industry-rule-catalog/frameworkEncompassesRule
+    (:from :ind-cii-industry-rule-catalog/RegulatoryFramework)
+    (:to :ind-cii-industry-rule-catalog/IndustryRule)
+    (:foreign-key :ind-cii-industry-rule-catalog/frameworkId))
+
+  (relation :ind-cii-industry-rule-catalog/memberHasComplianceEvent
+    (:from :ind-cii-industry-rule-catalog/MemberOrganization)
+    (:to :ind-cii-industry-rule-catalog/ComplianceEvent)
+    (:foreign-key :ind-cii-industry-rule-catalog/memberId))
+
+  (action :ind-cii-industry-rule-catalog/register-industry-rule
+    (:target :ind-cii-industry-rule-catalog/IndustryRule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new self-regulatory rule into the CII catalog with mandatory fields and audit trail."))
+
+  (action :ind-cii-industry-rule-catalog/record-compliance-event
+    (:target :ind-cii-industry-rule-catalog/ComplianceEvent)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Logs a compliance or violation event against a member organization and its associated rule."))
+
+  (action :ind-cii-industry-rule-catalog/verify-audit-ledger-entry
+    (:target :ind-cii-industry-rule-catalog/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Cryptographically verifies the integrity of an audit ledger entry against its stored checksum."))
+
+  (action :ind-cii-industry-rule-catalog/update-member-status
+    (:target :ind-cii-industry-rule-catalog/MemberOrganization)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates the active or inactive status of a member organization within the CII registry."))
+
+  (action :ind-cii-industry-rule-catalog/publish-regulatory-framework
+    (:target :ind-cii-industry-rule-catalog/RegulatoryFramework)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Publishes or updates an ISIC-aligned regulatory framework definition for the catalog."))
+
+)
