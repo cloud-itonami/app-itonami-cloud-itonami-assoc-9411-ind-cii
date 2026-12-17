@@ -1,21 +1,16 @@
-export {
-  publishRegulatoryFramework,
-  recordComplianceEvent,
-  registerIndustryRule,
-  updateMemberStatus,
-  verifyAuditLedgerEntry,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  AuditLedgerEntry,
-  ComplianceEvent,
-  IndustryRule,
-  MemberOrganization,
-  RegulatoryFramework,
+  Assoc9411IndCiiConceptNode,
+  Assoc9411IndCiiCrosswalkEdge,
+  Assoc9411IndCiiReceipt,
+  Assoc9411IndCiiSchemeEntry,
+  RepositoryAnchor,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
